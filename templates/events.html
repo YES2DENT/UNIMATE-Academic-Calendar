@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Events · UniMate{% endblock %}
+{% block content %}
+{% from "_macros.html" import event_row with context %}
+
+<section class="banner">
+  <div class="text">
+    <h1>Events &amp; exams 🗓️</h1>
+    <p class="muted">Quizzes, midterms, finals, seminars and workshops. Tap one to open it.</p>
+    <a class="btn btn-sun" href="{{ url_for('update') }}">＋ Add LMS update</a>
+  </div>
+  <img src="{{ url_for('static', filename='img/calendar.svg') }}" alt="">
+</section>
+
+<div class="fchips">
+  {% for c in chips %}
+  <a class="fchip {{ 'active' if c.key == kind }}" href="{{ url_for('events', kind=c.key or None) }}">{{ c.icon }} {{ c.label }} <em>{{ c.count }}</em></a>
+  {% endfor %}
+</div>
+
+<div class="stack">
+  <section class="card rv">
+    <div class="sec-title"><h2>Upcoming</h2><span class="count">{{ upcoming|length }}</span></div>
+    {% for e in upcoming %}{{ event_row(e) }}
+    {% else %}<div class="empty"><span class="big">📅</span>No upcoming events. Add one from "LMS update".</div>{% endfor %}
+  </section>
+  {% if past %}
+  <section class="card rv">
+    <div class="sec-title"><h2>Earlier</h2><span class="count">{{ past|length }}</span></div>
+    {% for e in past %}{{ event_row(e, True) }}{% endfor %}
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

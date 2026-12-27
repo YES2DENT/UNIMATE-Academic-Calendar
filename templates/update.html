@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}LMS update · UniMate{% endblock %}
+{% block content %}
+{% from "_macros.html" import csrf with context %}
+
+<section class="banner">
+  <div class="text">
+    <h1>Add an LMS update 📥</h1>
+    <p class="muted">Your teacher posted something in the university LMS? Add it here and UniMate does the rest.</p>
+  </div>
+  <img src="{{ url_for('static', filename='img/upload.svg') }}" alt="">
+</section>
+
+<div class="grid2">
+  <form class="card rv" method="post" id="update-form">
+    {{ csrf() }}
+    <h3>1. What was posted?</h3>
+    <div class="kinds">
+      {% for key, info in kinds.items() if not info.get('hidden') %}
+      <label>
+        <input type="radio" name="kind" value="{{ key }}" data-date="{{ 1 if info.needs_date else 0 }}" {{ 'checked' if form.get('kind') == key }} required>
+        <span><b>{{ info.icon }}</b>{{ info.label }}</span>
+      </label>
+      {% endfor %}
+    </div>
+
+    <h3>2. Details</h3>
+    <input type="text" name="title" placeholder="Title, for example: Assignment 3 on Newton's laws" value="{{ form.get('title', '') }}" required>
+    <input type="text" name="subject" placeholder="Subject, for example: Physics" list="subject-list4" value="{{ form.get('subject', '') }}">
+    <datalist id="subject-list4">{% for s in all_subjects() %}<option value="{{ s }}">{% endfor %}</datalist>
+    <label class="lbl" id="date-label" for="when">Date (due date or event date)</label>
+    <input type="date" name="when" id="when" value="{{ form.get('when', '') }}">
+    <button type="submit" class="full">Add update</button>
+  </form>
+
+  <div class="stack">
+    <section class="card rv">
+      <h3>What happens next?</h3>
+      <p class="muted">📝 Assignments become tasks with days left and an automatic group.</p>
+      <p class="muted">❓ Quizzes, exams and seminars go to the Events page.</p>
+      <p class="muted">📚 Lectures and 🏆 results appear as notifications.</p>
+      <p class="muted">✉️ You get an email and 📱 a phone alert for every update.</p>
+    </section>
+    <section class="card rv">
+      <h3>About this demo</h3>
+      <p class="muted">The LMS stays the official place. In this prototype you add its news by hand, or your teacher posts it from the Teacher panel. In the full version UniMate would read it straight from the LMS.</p>
+    </section>
+  </div>
+</div>
+
+<script>
+  var radios = document.querySelectorAll('input[name="kind"]');
+  var dateBox = document.getElementById('when');
+  var dateLabel = document.getElementById('date-label');
+  function refresh() {
+    var needs = false;
+    radios.forEach(function (r) { if (r.checked) { needs = r.dataset.date === '1'; } });
+    dateBox.required = needs;
+    dateLabel.textContent = needs ? 'Date (required for this type)' : 'Date (optional for this type)';
+  }
+  radios.forEach(function (r) { r.addEventListener('change', refresh); });
+  refresh();
+</script>
+{% endblock %}

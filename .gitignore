@@ -1,0 +1,6 @@
+unimate.db
+vapid_private.pem
+vapid_public.txt
+__pycache__/
+mail_config.py
+secret_key.txt

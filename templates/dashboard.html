@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}Home · UniMate{% endblock %}
+{% block content %}
+{% from "_macros.html" import csrf, btn, ring, task_row, event_row, note_row with context %}
+
+<section class="banner">
+  <div class="text">
+    <h1>Hello, {{ current_user.name.split()[0] }}! 👋</h1>
+    <p class="muted">Today is {{ today.strftime('%A, %d %B %Y') }}.
+      {% if today_tasks %}<b style="color:#ffe066">{{ today_tasks|length }} task{{ '' if today_tasks|length == 1 else 's' }} due today.</b>
+      {% elif pending %}You have {{ pending|length }} pending task{{ '' if pending|length == 1 else 's' }}.
+      {% else %}Nothing is pending. Enjoy your day!{% endif %}</p>
+    <div class="row-btns">
+      <a class="btn btn-sun" href="{{ url_for('update') }}">＋ Add LMS update</a>
+      <a class="btn btn-ghost" href="{{ url_for('tasks_page') }}">See all tasks</a>
+    </div>
+  </div>
+  <img src="{{ url_for('static', filename='img/desk.svg') }}" alt="">
+</section>
+
+<div class="stats">
+  <a class="card stat s1 rv" data-tilt href="{{ url_for('tasks_page', group='pending') }}"><span class="num" data-count="{{ pending|length }}">{{ pending|length }}</span><span class="lbl2">Pending tasks</span></a>
+  <a class="card stat s2 rv" data-tilt href="{{ url_for('tasks_page', due='today') }}"><span class="num" data-count="{{ today_tasks|length }}">{{ today_tasks|length }}</span><span class="lbl2">Due today</span></a>
+  <a class="card stat s3 rv" data-tilt href="{{ url_for('tasks_page', due='week') }}"><span class="num" data-count="{{ week_tasks|length }}">{{ week_tasks|length }}</span><span class="lbl2">Due this week</span></a>
+  <a class="card stat s4 rv" data-tilt href="{{ url_for('tasks_page', group='done') }}"><span class="num" data-count="{{ completed|length }}">{{ completed|length }}</span><span class="lbl2">Completed</span></a>
+</div>
+
+<div class="sec-title rv"><h2>Your tasks by group</h2></div>
+<div class="gtiles">
+  {% for g in groups %}
+  <a class="gtile rv p-{{ g.key }} {{ 'zero' if counts[g.key] == 0 }}" href="{{ url_for('tasks_page', group=g.key) }}">
+    <span class="gi">{{ g.icon }}</span><b data-count="{{ counts[g.key] }}">{{ counts[g.key] }}</b><span class="gl">{{ g.label }}</span><small>{{ g.hint }}</small>
+  </a>
+  {% endfor %}
+</div>
+
+<div class="grid2">
+  <div class="stack">
+    <section class="card rv">
+      <div class="sec-title"><h2>⏳ What to do next</h2><span class="count">{{ next_tasks|length }}</span></div>
+      {% for t in next_tasks %}{{ task_row(t) }}
+      {% else %}
+      <div class="empty"><span class="big">🎉</span>Nothing is waiting. Add a task or an LMS update.
+        <form method="post" action="{{ url_for('sample_data') }}" style="margin-top:12px">{{ csrf() }}<button type="submit" class="btn-soft">Load sample data</button></form>
+      </div>
+      {% endfor %}
+      {% if pending|length > 5 %}<p class="links-row"><a href="{{ url_for('tasks_page') }}">See all {{ pending|length }} pending tasks →</a></p>{% endif %}
+    </section>
+
+    <section class="card rv">
+      <div class="sec-title"><h2>🗓️ Coming events</h2></div>
+      {% for e in next_events %}{{ event_row(e) }}
+      {% else %}<div class="empty"><span class="big">📅</span>No upcoming events.</div>{% endfor %}
+      <p class="links-row"><a href="{{ url_for('events') }}">All events →</a></p>
+    </section>
+
+    <section class="card rv">
+      <div class="sec-title"><h2>🔔 Latest news</h2></div>
+      {% for n in recent_notes %}{{ note_row(n) }}
+      {% else %}<div class="empty"><span class="big">🔕</span>No news yet.</div>{% endfor %}
+      <p class="links-row"><a href="{{ url_for('notifications') }}">All notifications →</a></p>
+    </section>
+  </div>
+
+  <div class="stack">
+    <section class="card rv progress-card" data-tilt>
+      {{ ring(percent, percent ~ '%', 'done', 120, 'p-done') }}
+      <div>
+        <h3>Your progress</h3>
+        <p class="muted">{{ completed|length }} of {{ total }} task{{ '' if total == 1 else 's' }} finished.</p>
+      </div>
+    </section>
+
+    <section class="card rv">
+      <h3>📊 Task distribution</h3>
+      <div class="bars">
+        {% for g in groups if g.key != 'done' %}
+        <div class="bar-row p-{{ g.key }}">
+          <a href="{{ url_for('tasks_page', group=g.key) }}">{{ g.icon }} {{ g.label }}</a>
+          <div class="bar-track"><span class="bar-fill" style="--w: {{ (counts[g.key] * 100 / max_count)|round|int }}%"></span></div>
+          <b>{{ counts[g.key] }}</b>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="card rv">
+      <h3>📲 Phone alerts</h3>
+      <p class="muted">Get a notification on this phone or computer when something new arrives.</p>
+      <div class="push-box">
+        <span id="push-status" class="push-status push-off">Checking…</span>
+        <div>
+          <button type="button" id="push-btn" class="btn-soft">Turn on phone alerts</button>
+          <form method="post" action="{{ url_for('push_test') }}" id="push-test-form" class="inline" style="display:none">
+            {{ csrf() }}<input type="hidden" name="next" value="{{ url_for('dashboard') }}"><button type="submit" class="chip neutral">Send test</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <section class="card rv">
+      <h3>➕ Add a task</h3>
+      <form method="post" action="{{ url_for('add_task') }}">
+        {{ csrf() }}<input type="hidden" name="next" value="{{ url_for('dashboard') }}">
+        <input type="text" name="title" placeholder="What do you need to do?" required maxlength="150">
+        <input type="text" name="subject" placeholder="Subject (for example Physics)" list="subject-list" maxlength="80">
+        <datalist id="subject-list">{% for s in all_subjects() %}<option value="{{ s }}">{% endfor %}</datalist>
+        <label class="lbl">Due date</label>
+        <input type="date" name="due_date" required>
+        <button type="submit" class="full">Add task</button>
+      </form>
+    </section>
+
+    {% if subjects %}
+    <section class="card rv">
+      <h3>📚 Your subjects</h3>
+      <div class="subj-chips">
+        {% for s in subjects %}<a class="subj" style="--sc: {{ scolor(s.name) }}" href="{{ url_for('subject_detail', name=s.name) }}">{{ s.name }}</a>{% endfor %}
+      </div>
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

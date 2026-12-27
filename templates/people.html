@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Chat · UniMate{% endblock %}
+{% block content %}
+{% from "_macros.html" import avatar with context %}
+
+<section class="banner">
+  <div class="text">
+    <h1>Chat 💬</h1>
+    <p class="muted">Pick a classmate or teacher and send a message. <b style="color:#ffe066">{{ online_count }}</b> online now.</p>
+  </div>
+  <img src="{{ url_for('static', filename='img/bell.svg') }}" alt="">
+</section>
+
+<section class="card rv">
+  <input type="search" id="people-search" placeholder="🔎 Search by name" autocomplete="off">
+  <p class="muted legend">✓ sent (they are offline) &nbsp;·&nbsp; ✓✓ delivered (they are online)</p>
+  <div id="people-list" data-status="{{ url_for('people_status') }}">
+    {% for r in rows %}
+    {% set u = r.user %}
+    <div class="person lift" data-name="{{ u.name|lower }}" data-id="{{ u.id }}">
+      <div class="p-av">{{ avatar(u, 46) }}<span class="dot {{ 'on' if u.is_online }}"></span></div>
+      <div class="p-main">
+        <strong><a href="{{ url_for('chat', user_id=u.id) }}" class="stretch" style="color:inherit">{{ u.name }}</a>
+          {% if u.role == 'teacher' %}<span class="src teacher">TEACHER</span>{% endif %}</strong>
+        <div class="p-last">
+          {% if r.last %}{% if r.last.sender_id == current_user.id %}You: {% endif %}{{ r.last.body[:50] }}{% else %}<span class="muted">No messages yet</span>{% endif %}
+        </div>
+      </div>
+      <div class="p-side">
+        <span class="p-state">{{ 'Online' if u.is_online else 'Offline' }}</span>
+        <span class="badge" {% if not r.unread %}style="display:none"{% endif %}>{{ r.unread }}</span>
+      </div>
+    </div>
+    {% else %}
+    <div class="empty"><span class="big">👥</span>Nobody else has joined yet.</div>
+    {% endfor %}
+    <div class="empty" id="people-none" style="display:none"><span class="big">🔎</span>Nobody with that name.</div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}{{ e.title }} · UniMate{% endblock %}
+{% block content %}
+{% from "_macros.html" import csrf, btn, ring, task_row, event_row with context %}
+{% set pcls = 'p-overdue' if e.days_left < 0 else ('p-urgent' if e.days_left <= 2 else ('p-high' if e.days_left <= 4 else ('p-upcoming' if e.days_left <= 7 else 'p-low'))) %}
+
+<nav class="crumbs"><a href="{{ url_for('dashboard') }}">Home</a><span class="sep">›</span><a href="{{ url_for('events') }}">Events</a><span class="sep">›</span><b>{{ e.title[:40] }}</b></nav>
+
+<div class="grid2">
+  <section class="card {{ pcls }} rv" {% if e.days_left >= 0 %}data-deadline="{{ e.event_date.isoformat() }}"{% endif %}>
+    <div class="hero-detail">
+      {{ ring(ring_percent, ('Over' if e.days_left < 0 else e.days_left|string), ('' if e.days_left < 0 else 'days to go'), 140, 'pulse' if 0 <= e.days_left <= 2 else '') }}
+      <div class="info">
+        <span class="tag">{{ kinds[e.kind].icon }} {{ kinds[e.kind].label }}</span>
+        <h1>{{ e.title }}</h1>
+        <a class="subj" style="--sc: {{ scolor(e.subject) }}" href="{{ url_for('subject_detail', name=e.subject) }}">{{ e.subject }}</a>
+      </div>
+    </div>
+
+    {% if e.days_left >= 0 %}
+    <p class="cd-note">Time left until the end of the event day:</p>
+    <div class="countdown">
+      <div class="cd-box"><b data-cd="d">{{ e.days_left }}</b><small>days</small></div>
+      <div class="cd-box"><b data-cd="h">00</b><small>hours</small></div>
+      <div class="cd-box"><b data-cd="m">00</b><small>min</small></div>
+      <div class="cd-box"><b data-cd="s">00</b><small>sec</small></div>
+    </div>
+    {% endif %}
+
+    <div class="facts">
+      <div class="fact"><small>Date</small><b>{{ e.event_date.strftime('%A, %d %b %Y') }}</b></div>
+      <div class="fact"><small>When</small><b>{{ e.when_text }}</b></div>
+      <div class="fact"><small>Type</small><b>{{ kinds[e.kind].label }}</b></div>
+    </div>
+
+    <div class="row-btns">
+      {% if e.days_left >= 0 %}{{ btn(url_for('event_prep', event_id=e.id), '📖 Make a study task', 'btn') }}{% endif %}
+      {{ btn(url_for('delete_event', event_id=e.id), 'Delete event', 'chip bad', 'Delete this event?') }}
+    </div>
+  </section>
+
+  <div class="stack">
+    <section class="card rv">
+      <h3>📝 Tasks in {{ e.subject }}</h3>
+      {% for t in related_tasks %}{{ task_row(t) }}{% else %}<p class="muted">No tasks in this subject.</p>{% endfor %}
+    </section>
+    {% if related_events %}
+    <section class="card rv">
+      <h3>🗓️ Other events in {{ e.subject }}</h3>
+      {% for x in related_events %}{{ event_row(x) }}{% endfor %}
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

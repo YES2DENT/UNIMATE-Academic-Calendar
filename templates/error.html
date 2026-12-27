@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · UniMate{% endblock %}
+{% block content %}
+<div class="card error-card">
+  <img src="{{ url_for('static', filename='img/detail.svg') }}" alt="">
+  <div class="code">{{ code }}</div>
+  <h2>{{ title }}</h2>
+  <p class="muted">{{ message }}</p>
+  <a class="btn" href="{{ url_for('home') }}">Go to home</a>
+</div>
+{% endblock %}

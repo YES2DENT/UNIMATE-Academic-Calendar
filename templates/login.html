@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Login · UniMate{% endblock %}
+{% block content %}
+{% from "_macros.html" import csrf with context %}
+<div class="auth">
+  <section class="hero">
+    <h1>Your whole semester,<br>made <em data-rotate="simple,clear,calm,smart">simple</em>.</h1>
+    <p>UniMate brings the news from your university LMS into one clean calendar, so you never miss a deadline.</p>
+    <ul class="perks">
+      <li>📝&nbsp; Assignments with days left and automatic priority</li>
+      <li>🗓️&nbsp; Quizzes, exams and seminars in one calendar</li>
+      <li>🔔&nbsp; Instant alerts on your phone and email</li>
+      <li>✅&nbsp; Your own to-do list next to your classes</li>
+    </ul>
+    <img src="{{ url_for('static', filename='img/campus.svg') }}" alt="University building">
+  </section>
+
+  <section class="card">
+    <h2>Welcome back 👋</h2>
+    <p class="muted">Log in to see what is due.</p>
+    <form method="post">
+      {{ csrf() }}
+      <input type="hidden" name="next" value="{{ request.args.get('next', '') }}">
+      <input type="email" name="email" placeholder="Email" autocomplete="email" required>
+      <div class="pw-wrap">
+        <input type="password" name="password" placeholder="Password" autocomplete="current-password" required>
+        <button type="button" class="eye" aria-label="Show password">👁</button>
+      </div>
+      <button type="submit" class="full">Login</button>
+    </form>
+    <p class="links-row">New here? <a href="{{ url_for('register') }}">Create an account</a></p>
+  </section>
+</div>
+{% endblock %}

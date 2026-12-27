@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Notification · UniMate{% endblock %}
+{% block content %}
+{% from "_macros.html" import task_row, event_row with context %}
+
+<nav class="crumbs"><a href="{{ url_for('dashboard') }}">Home</a><span class="sep">›</span><a href="{{ url_for('notifications') }}">Notifications</a><span class="sep">›</span><b>Details</b></nav>
+
+<div class="grid2">
+  <section class="card rv">
+    <div class="big-note">
+      <div class="ico">{{ kinds[n.kind].icon if n.kind in kinds else '🔔' }}</div>
+      <div>
+        <span class="tag p-upcoming">{{ kinds[n.kind].label if n.kind in kinds else 'Update' }}</span>{% if was_new %}<span class="pill">NEW</span>{% endif %}
+        <p style="margin-top:10px">{{ n.message }}</p>
+        <div class="facts">
+          {% if n.subject %}<div class="fact"><small>Subject</small><b><a href="{{ url_for('subject_detail', name=n.subject) }}">{{ n.subject }}</a></b></div>{% endif %}
+          <div class="fact"><small>Received</small><b>{{ n.created.strftime('%d %b %Y, %H:%M') }}</b></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card rv">
+    <h3>🔗 Related</h3>
+    {% if ref is none %}
+      <p class="muted">This update has no task or event attached. It was only news.</p>
+    {% elif n.ref_kind == 'task' %}
+      {{ task_row(ref) }}
+    {% else %}
+      {{ event_row(ref) }}
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,88 @@
+{# Small pieces used on many pages. Import with:  {% from "_macros.html" import ... with context %} #}
+
+{% macro csrf() %}<input type="hidden" name="csrf" value="{{ csrf_token() }}">{% endmacro %}
+
+{# A small button that sends a POST form (safe for done, delete and similar actions) #}
+{% macro btn(url, label, cls="chip", confirm="", next_url="") %}
+<form method="post" action="{{ url }}" class="inline"{% if confirm %} data-confirm="{{ confirm }}"{% endif %}>
+  {{ csrf() }}
+  <input type="hidden" name="next" value="{{ next_url or request.full_path.rstrip('?') }}">
+  <button type="submit" class="{{ cls }}">{{ label }}</button>
+</form>
+{% endmacro %}
+
+{# A progress ring. percent is 0 to 100 #}
+{% macro ring(percent, label="", sub="", size=120, cls="") %}
+{% set p = [[percent|int, 0]|max, 100]|min %}
+<div class="ring {{ cls }}" style="--size: {{ size }}px;">
+  <svg viewBox="0 0 120 120" aria-hidden="true">
+    <circle class="ring-bg" cx="60" cy="60" r="52"></circle>
+    <circle class="ring-fg" cx="60" cy="60" r="52" style="stroke-dashoffset: {{ (326.7 * (100 - p) / 100)|round(1) }};"></circle>
+  </svg>
+  <div class="ring-text"><b>{{ label }}</b>{% if sub %}<small>{{ sub }}</small>{% endif %}</div>
+</div>
+{% endmacro %}
+
+{# One task row. The whole row is a link to the task page. #}
+{% macro task_row(t) %}
+<div class="task-row lift p-{{ t.pclass if not t.done else 'done' }}">
+  <div class="tr-main">
+    <strong><a href="{{ url_for('task_detail', task_id=t.id) }}" class="stretch" style="color:inherit">{{ t.title }}</a></strong>
+    <div class="tr-meta">
+      <a class="subj" style="--sc: {{ scolor(t.subject) }}" href="{{ url_for('subject_detail', name=t.subject) }}">{{ t.subject }}</a>
+      <span>📅 {{ t.due_date.strftime('%d %b %Y') }}</span>
+      {% if t.source == 'lms' %}<span class="src">LMS</span>{% elif t.source == 'teacher' %}<span class="src teacher">TEACHER</span>{% endif %}
+    </div>
+  </div>
+  <div class="tr-side">
+    {% if t.done %}
+      <span class="tag">Completed</span>
+    {% else %}
+      <span class="tag">{{ t.priority }}</span>
+      <span class="days {{ 'late' if t.days_left < 0 }}">{{ t.days_text }}</span>
+    {% endif %}
+  </div>
+  <div class="acts">
+    {% if t.done %}
+      {{ btn(url_for('task_reopen', task_id=t.id), 'Reopen', 'chip neutral') }}
+    {% else %}
+      {{ btn(url_for('task_done', task_id=t.id), '✔ Done', 'chip good') }}
+    {% endif %}
+    {{ btn(url_for('task_delete', task_id=t.id), '✕', 'chip bad', 'Delete this task?') }}
+  </div>
+</div>
+{% endmacro %}
+
+{# One event row #}
+{% macro event_row(e, past=False) %}
+<div class="event-row lift {{ 'past' if past }}">
+  <div class="datebox"><b>{{ e.event_date.strftime('%d') }}</b><small>{{ e.event_date.strftime('%b') }}</small></div>
+  <div class="info">
+    <strong><a href="{{ url_for('event_detail', event_id=e.id) }}" class="stretch" style="color:inherit">{{ kinds[e.kind].icon }} {{ e.title }}</a></strong>
+    <div class="tr-meta">
+      <a class="subj" style="--sc: {{ scolor(e.subject) }}" href="{{ url_for('subject_detail', name=e.subject) }}">{{ e.subject }}</a>
+      <span>{{ kinds[e.kind].label }}</span>
+    </div>
+  </div>
+  <span class="when {{ 'soon' if 0 <= e.days_left <= 2 }}">{{ e.when_text }}</span>
+</div>
+{% endmacro %}
+
+{# One notification row #}
+{% macro note_row(n) %}
+<div class="note lift {{ 'new' if n.was_new }}">
+  <div class="ico">{{ kinds[n.kind].icon if n.kind in kinds else '🔔' }}</div>
+  <div class="nt">
+    <strong><a href="{{ url_for('notification_detail', note_id=n.id) }}" class="stretch" style="color:inherit">{{ n.message }}</a>{% if n.was_new %}<span class="pill">NEW</span>{% endif %}</strong>
+    <div class="tr-meta">
+      {% if n.subject %}<a class="subj" style="--sc: {{ scolor(n.subject) }}" href="{{ url_for('subject_detail', name=n.subject) }}">{{ n.subject }}</a>{% endif %}
+      <span>{{ n.created.strftime('%d %b, %H:%M') }}</span>
+    </div>
+  </div>
+</div>
+{% endmacro %}
+
+{# Round profile picture, or the initials on a colored circle #}
+{% macro avatar(u, size=40) %}
+<span class="avatar" style="--s: {{ size }}px; --c: {{ scolor(u.name) }}">{% if u.avatar_v %}<img src="{{ url_for('avatar', user_id=u.id) }}?v={{ u.avatar_v }}" alt="">{% else %}{{ u.initials }}{% endif %}</span>
+{% endmacro %}

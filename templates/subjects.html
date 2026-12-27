@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Subjects · UniMate{% endblock %}
+{% block content %}
+<section class="banner">
+  <div class="text">
+    <h1>Your subjects 📚</h1>
+    <p class="muted">Everything for one subject in one place: tasks, events and news.</p>
+  </div>
+  <img src="{{ url_for('static', filename='img/subjects.svg') }}" alt="">
+</section>
+
+<div class="subj-grid">
+  {% for s in subjects %}
+  <div class="card subj-card rv" data-tilt>
+    <div class="top" style="--sc: {{ scolor(s.name) }}"><h3><a class="stretch" style="color:#fff" href="{{ url_for('subject_detail', name=s.name) }}">{{ s.name }}</a></h3>
+      <small>{% if s.next_due %}Next due {{ s.next_due.strftime('%d %b') }}{% else %}Nothing due{% endif %}</small></div>
+    <div class="body" style="--sc: {{ scolor(s.name) }}">
+      <div class="mini-stats"><div><b>{{ s.pending }}</b>pending</div><div><b>{{ s.done }}</b>done</div><div><b>{{ s.events }}</b>events</div></div>
+      <div class="mini-bar"><span style="--w: {{ s.percent }}%"></span></div>
+      <small class="muted">{{ s.percent }}% finished</small>
+    </div>
+  </div>
+  {% else %}
+  <section class="card"><div class="empty"><span class="big">📚</span>No subjects yet. Add a task or an LMS update.</div></section>
+  {% endfor %}
+</div>
+{% endblock %}

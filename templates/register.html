@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Create account · UniMate{% endblock %}
+{% block content %}
+{% from "_macros.html" import csrf with context %}
+<div class="auth">
+  <section class="hero">
+    <h1>Join UniMate in <em>two steps.</em></h1>
+    <p>Create your account, then confirm your email with a 6-digit code. It takes less than a minute.</p>
+    <ul class="perks">
+      <li>1️⃣&nbsp; Fill in your details</li>
+      <li>2️⃣&nbsp; Type the code we email to you</li>
+      <li>🎉&nbsp; Your dashboard is ready</li>
+    </ul>
+    <img src="{{ url_for('static', filename='img/desk.svg') }}" alt="Study desk">
+  </section>
+
+  <section class="card">
+    <div class="stepper">
+      <div class="step active"><i>1</i><span>Details</span></div>
+      <div class="step-line"></div>
+      <div class="step"><i>2</i><span>Verify email</span></div>
+      <div class="step-line"></div>
+      <div class="step"><i>3</i><span>Done</span></div>
+    </div>
+    <h2>Create your account</h2>
+    <form method="post" autocomplete="off">
+      {{ csrf() }}
+      <div class="roles">
+        <label><input type="radio" name="role" value="student" {{ 'checked' if form.get('role', 'student') != 'teacher' }}><span>🎒 Student</span></label>
+        <label><input type="radio" name="role" value="teacher" {{ 'checked' if form.get('role') == 'teacher' }}><span>🎓 Teacher</span></label>
+      </div>
+      <div class="teacher-code">
+        <input type="text" name="teacher_code" placeholder="Teacher access code">
+        <p class="hint">Your university gives you this code.</p>
+      </div>
+      <input type="text" name="name" placeholder="Full name" value="{{ form.get('name', '') }}" required>
+      <input type="email" name="email" placeholder="Email" value="{{ form.get('email', '') }}" required>
+      <div class="pw-wrap">
+        <input type="password" id="password" name="password" placeholder="Password (6 or more characters)" autocomplete="new-password" required>
+        <button type="button" class="eye" aria-label="Show password">👁</button>
+      </div>
+      <div class="pw-meter" id="pw-meter"><span></span></div>
+      <div class="hint" id="pw-hint"></div>
+      <input type="password" id="password2" name="confirm" placeholder="Type the password again" autocomplete="new-password" required>
+      <div class="hint" id="match-hint"></div>
+      <button type="submit" class="full">Send me the code ✉️</button>
+    </form>
+    <p class="links-row">Already have an account? <a href="{{ url_for('login') }}">Login</a></p>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Settings · UniMate{% endblock %}
+{% block content %}
+{% from "_macros.html" import csrf, avatar with context %}
+
+<section class="banner">
+  <div class="text">
+    <h1>Settings ⚙️</h1>
+    <p class="muted">Your profile, your email, your password and your account.</p>
+  </div>
+  <img src="{{ url_for('static', filename='img/bell.svg') }}" alt="">
+</section>
+
+<div class="grid2">
+  <div class="stack">
+    <section class="card rv">
+      <h3>👤 Profile</h3>
+      <div class="profile-top">
+        <div id="avatar-big">{{ avatar(current_user, 96) }}</div>
+        <div>
+          <b>{{ current_user.name }}</b>
+          <div class="muted">{{ 'Teacher' if current_user.role == 'teacher' else 'Student' }}</div>
+        </div>
+      </div>
+
+      <form method="post" action="{{ url_for('settings_avatar') }}" enctype="multipart/form-data" id="avatar-form">
+        {{ csrf() }}
+        <label class="lbl" for="photo">Profile picture (PNG, JPG, GIF or WEBP)</label>
+        <input type="file" id="photo" name="photo" accept="image/png,image/jpeg,image/gif,image/webp">
+        <div class="row-btns">
+          <button type="submit">Save picture</button>
+          {% if current_user.avatar_v %}
+          <button type="submit" name="action" value="remove" class="chip bad" formnovalidate>Remove picture</button>
+          {% endif %}
+        </div>
+      </form>
+
+      <form method="post" action="{{ url_for('settings_profile') }}" style="margin-top:16px">
+        {{ csrf() }}
+        <label class="lbl" for="name">Your name</label>
+        <input type="text" id="name" name="name" value="{{ current_user.name }}" minlength="2" maxlength="80" required>
+        <button type="submit" class="full">Save name</button>
+      </form>
+    </section>
+
+    <section class="card rv">
+      <h3>✉️ Account email</h3>
+      <p class="muted">Your login email is <b>{{ current_user.email }}</b>. To change it, we send a code to the new address.</p>
+      <form method="post" action="{{ url_for('settings_email') }}" autocomplete="off">
+        {{ csrf() }}
+        <input type="email" name="email" placeholder="New email" maxlength="120" required>
+        <input type="password" name="password" placeholder="Your password" autocomplete="current-password" required>
+        <button type="submit" class="full">Send the code</button>
+      </form>
+    </section>
+
+    <section class="card rv">
+      <h3>🔑 Change password</h3>
+      <form method="post" action="{{ url_for('settings_password') }}" autocomplete="off">
+        {{ csrf() }}
+        <input type="password" name="current" placeholder="Current password" autocomplete="current-password" required>
+        <input type="password" name="password" placeholder="New password (6 or more characters)" autocomplete="new-password" required>
+        <input type="password" name="confirm" placeholder="Type the new password again" autocomplete="new-password" required>
+        <button type="submit" class="full">Change password</button>
+      </form>
+    </section>
+  </div>
+
+  <div class="stack">
+    {% if current_user.role != 'teacher' %}
+    <form class="card rv" method="post">
+      {{ csrf() }}
+      <h3>🔔 Email alerts</h3>
+      <p class="muted">You get an email at once for every new assignment, lecture, result, quiz, exam and deadline reminder.</p>
+
+      <label class="lbl" for="notify_email">Send alerts to this email</label>
+      <input type="email" id="notify_email" name="notify_email" maxlength="120"
+             placeholder="{{ current_user.email }}"
+             value="{{ form.get('notify_email', current_user.notify_email or '') }}">
+      <p class="hint">Leave it empty to use your account email ({{ current_user.email }}).</p>
+
+      <div class="kinds" style="grid-template-columns: 1fr 1fr; max-width: 360px;">
+        <label><input type="radio" name="email_alerts" value="on" {{ 'checked' if current_user.wants_email }}><span><b>🔔</b>Alerts ON</span></label>
+        <label><input type="radio" name="email_alerts" value="off" {{ 'checked' if not current_user.wants_email }}><span><b>🔕</b>Alerts OFF</span></label>
+      </div>
+
+      <div class="row-btns">
+        <button type="submit" name="action" value="save">Save settings</button>
+        <button type="submit" name="action" value="test" class="btn-soft">Save and send a test email</button>
+      </div>
+      <p class="muted" style="margin-top:10px">Now sending to <b>{{ current_user.alert_address }}</b>.</p>
+    </form>
+    {% endif %}
+
+    <section class="card rv danger-card">
+      <h3>🗑️ Delete my account</h3>
+      <p class="muted">Your account is deleted <b>right away</b>. Your tasks, events, notifications, picture and chat messages are removed for good. This cannot be undone.</p>
+      <form method="post" action="{{ url_for('settings_delete') }}" autocomplete="off" data-confirm="Delete your account now? This cannot be undone.">
+        {{ csrf() }}
+        <input type="password" name="password" placeholder="Your password" autocomplete="current-password" required>
+        <label class="check"><input type="checkbox" name="sure" value="yes" required> I understand. Delete my account now.</label>
+        <button type="submit" class="btn-danger full">Delete my account now</button>
+      </form>
+    </section>
+  </div>
+</div>
+{% endblock %}

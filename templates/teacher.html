@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Teacher panel · UniMate{% endblock %}
+{% block content %}
+{% from "_macros.html" import csrf with context %}
+
+<section class="banner">
+  <div class="text">
+    <h1>Teacher panel 🎓</h1>
+    <p class="muted">Post once. Every student gets it on their dashboard, by email and on their phone.</p>
+    <p><b style="color:#ffe066">{{ student_count }}</b> student{{ '' if student_count == 1 else 's' }} registered · <b style="color:#ffe066">{{ post_count }}</b> post{{ '' if post_count == 1 else 's' }} sent</p>
+  </div>
+  <img src="{{ url_for('static', filename='img/upload.svg') }}" alt="">
+</section>
+
+<div class="grid2">
+  <form class="card rv" method="post" action="{{ url_for('teacher_post') }}">
+    {{ csrf() }}
+    <h3>1. What are you posting?</h3>
+    <div class="kinds">
+      {% for key, info in kinds.items() if not info.get('hidden') %}
+      <label>
+        <input type="radio" name="kind" value="{{ key }}" data-date="{{ 1 if info.needs_date else 0 }}" {{ 'checked' if form.get('kind') == key }} required>
+        <span><b>{{ info.icon }}</b>{{ info.label }}</span>
+      </label>
+      {% endfor %}
+    </div>
+    <h3>2. Details</h3>
+    <input type="text" name="title" placeholder="Title" value="{{ form.get('title', '') }}" required maxlength="150">
+    <input type="text" name="subject" placeholder="Subject" value="{{ form.get('subject', '') }}" required maxlength="80">
+    <label class="lbl" for="when">Date (due date or event date)</label>
+    <input type="date" name="when" id="when" value="{{ form.get('when', '') }}">
+    <button type="submit" class="full">Post to all students 🚀</button>
+  </form>
+
+  <section class="card rv">
+    <h3>Your recent posts</h3>
+    {% for p in posts %}
+    <div class="note">
+      <div class="ico">{{ kinds[p.kind].icon if p.kind in kinds else '📌' }}</div>
+      <div class="nt"><strong>{{ p.title }}</strong>
+        <div class="tr-meta"><span class="subj" style="--sc: {{ scolor(p.subject) }}">{{ p.subject }}</span>
+          {% if p.due_on %}<span>📅 {{ p.due_on.strftime('%d %b %Y') }}</span>{% endif %}
+          <span>👥 {{ p.sent_to }}</span><span>{{ p.created.strftime('%d %b, %H:%M') }}</span></div></div>
+    </div>
+    {% else %}<div class="empty"><span class="big">📮</span>You have not posted yet.</div>{% endfor %}
+  </section>
+</div>
+{% endblock %}

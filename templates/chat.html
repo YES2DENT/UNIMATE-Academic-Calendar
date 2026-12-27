@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}{{ peer.name }} · Chat · UniMate{% endblock %}
+{% block content %}
+{% from "_macros.html" import csrf, avatar with context %}
+
+<nav class="crumbs"><a href="{{ url_for('dashboard' if current_user.role != 'teacher' else 'teacher_panel') }}">Home</a><span class="sep">›</span><a href="{{ url_for('people') }}">Chat</a><span class="sep">›</span><b>{{ peer.name }}</b></nav>
+
+<section class="card chat" id="chat" data-poll="{{ url_for('chat_poll', user_id=peer.id) }}"
+         data-send="{{ url_for('chat_send', user_id=peer.id) }}" data-last="{{ last_id }}">
+  <header class="chat-head">
+    <a class="btn-soft back" href="{{ url_for('people') }}" aria-label="Back to the list">←</a>
+    <div class="p-av">{{ avatar(peer, 44) }}<span class="dot {{ 'on' if peer.is_online }}" id="chat-dot"></span></div>
+    <div>
+      <strong>{{ peer.name }}</strong>{% if peer.role == 'teacher' %} <span class="src teacher">TEACHER</span>{% endif %}
+      <div class="chat-status" id="chat-status" data-online="{{ 1 if peer.is_online else 0 }}" data-seen="{{ peer_seen or '' }}">{{ 'Online' if peer.is_online else 'Offline' }}</div>
+    </div>
+  </header>
+
+  <div class="chat-body" id="chat-body">
+    {% for m in messages %}
+    {% set mine = m.sender_id == current_user.id %}
+    <div class="bubble {{ 'mine' if mine else 'theirs' }}" data-id="{{ m.id }}">
+      <span class="btext">{{ m.body }}</span>
+      <span class="bmeta"><time class="ts" datetime="{{ m.created.replace(microsecond=0).isoformat() }}Z"></time>{% if mine %}<span class="tick {{ 'two' if m.delivered_at else 'one' }}" data-id="{{ m.id }}">{{ '✓✓' if m.delivered_at else '✓' }}</span>{% endif %}</span>
+    </div>
+    {% endfor %}
+    <div class="chat-empty" id="chat-empty" {% if messages %}style="display:none"{% endif %}><span class="big">👋</span>Say hello to {{ peer.name.split()[0] }}!</div>
+  </div>
+
+  <form class="chat-form" id="chat-form" method="post" action="{{ url_for('chat_send', user_id=peer.id) }}">
+    {{ csrf() }}
+    <textarea name="body" rows="1" maxlength="1000" placeholder="Type a message" autocomplete="off" required></textarea>
+    <button type="submit" aria-label="Send">Send ➤</button>
+  </form>
+  <p class="muted legend" style="margin:6px 4px 0">✓ sent, they are offline &nbsp;·&nbsp; ✓✓ delivered, they are online or opened UniMate</p>
+</section>
+{% endblock %}

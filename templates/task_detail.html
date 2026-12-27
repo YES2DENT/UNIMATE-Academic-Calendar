@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}{{ t.title }} · UniMate{% endblock %}
+{% block content %}
+{% from "_macros.html" import csrf, btn, ring, task_row, event_row with context %}
+{% set pc = 'done' if t.done else t.pclass %}
+
+<nav class="crumbs"><a href="{{ url_for('dashboard') }}">Home</a><span class="sep">›</span><a href="{{ url_for('tasks_page') }}">Tasks</a><span class="sep">›</span><b>{{ t.title[:40] }}</b></nav>
+
+<div class="grid2">
+  <div class="stack">
+    <section class="card p-{{ pc }} rv" {% if not t.done %}data-deadline="{{ t.due_date.isoformat() }}"{% endif %}>
+      <div class="hero-detail">
+        {{ ring(ring_percent, (('✔' if t.done else (t.days_left|abs)|string)), ('done' if t.done else ('days late' if t.days_left < 0 else 'days left')), 140, 'pulse' if (not t.done and t.days_left <= 2) else '') }}
+        <div class="info">
+          <span class="tag">{{ 'Completed' if t.done else t.priority }}</span>
+          <h1>{{ t.title }}</h1>
+          <a class="subj" style="--sc: {{ scolor(t.subject) }}" href="{{ url_for('subject_detail', name=t.subject) }}">{{ t.subject }}</a>
+          {% if t.source == 'lms' %}<span class="src">FROM LMS</span>{% elif t.source == 'teacher' %}<span class="src teacher">FROM TEACHER</span>{% endif %}
+        </div>
+      </div>
+
+      {% if not t.done %}
+      <p class="cd-note">{{ t.days_text }}. Time left until the end of the due day:</p>
+      <div class="countdown">
+        <div class="cd-box"><b data-cd="d">{{ t.days_left if t.days_left > 0 else 0 }}</b><small>days</small></div>
+        <div class="cd-box"><b data-cd="h">00</b><small>hours</small></div>
+        <div class="cd-box"><b data-cd="m">00</b><small>min</small></div>
+        <div class="cd-box"><b data-cd="s">00</b><small>sec</small></div>
+      </div>
+      {% endif %}
+
+      <div class="facts">
+        <div class="fact"><small>Due date</small><b>{{ t.due_date.strftime('%A, %d %b %Y') }}</b></div>
+        <div class="fact"><small>Days left</small><b>{{ 'Completed' if t.done else t.days_text }}</b></div>
+        <div class="fact"><small>Group</small><b>{{ 'Completed' if t.done else t.priority }}</b></div>
+        <div class="fact"><small>Added</small><b>{{ t.created.strftime('%d %b %Y') if t.created else '-' }}</b></div>
+      </div>
+
+      {% if t.notes %}<div class="notes-box">{{ t.notes }}</div>{% endif %}
+
+      <div class="row-btns">
+        {% if t.done %}{{ btn(url_for('task_reopen', task_id=t.id), 'Reopen task', 'btn-soft') }}
+        {% else %}{{ btn(url_for('task_done', task_id=t.id), '✔ Mark as done', 'btn') }}{% endif %}
+        {{ btn(url_for('task_delete', task_id=t.id), 'Delete', 'chip bad', 'Delete this task?') }}
+      </div>
+
+      <details class="edit">
+        <summary>✏️ Edit this task</summary>
+        <form method="post" action="{{ url_for('task_edit', task_id=t.id) }}">
+          {{ csrf() }}
+          <input type="text" name="title" value="{{ t.title }}" required maxlength="150">
+          <input type="text" name="subject" value="{{ t.subject }}" list="subject-list3" maxlength="80">
+          <datalist id="subject-list3">{% for s in all_subjects() %}<option value="{{ s }}">{% endfor %}</datalist>
+          <input type="date" name="due_date" value="{{ t.due_date.isoformat() }}" required>
+          <textarea name="notes" placeholder="Notes">{{ t.notes or '' }}</textarea>
+          <button type="submit" class="full">Save changes</button>
+        </form>
+      </details>
+    </section>
+  </div>
+
+  <div class="stack">
+    <section class="card rv">
+      <h3>📚 More from {{ t.subject }}</h3>
+      {% for x in related_tasks %}{{ task_row(x) }}{% else %}<p class="muted">No other tasks in this subject.</p>{% endfor %}
+      {% for e in related_events %}{{ event_row(e) }}{% endfor %}
+      <p class="links-row"><a href="{{ url_for('subject_detail', name=t.subject) }}">Open the {{ t.subject }} page →</a></p>
+    </section>
+    <section class="card rv">
+      <h3>✉️ Reminder</h3>
+      <p class="muted">Email me a list of my urgent and overdue tasks.</p>
+      {{ btn(url_for('remind'), 'Send reminder email', 'btn-soft') }}
+    </section>
+  </div>
+</div>
+{% endblock %}

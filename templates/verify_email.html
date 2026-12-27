@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Confirm new email · UniMate{% endblock %}
+{% block content %}
+{% from "_macros.html" import csrf with context %}
+<div style="max-width:520px; margin:0 auto;">
+  <section class="card" style="text-align:center;">
+    <img class="verify-art" src="{{ url_for('static', filename='img/verify.svg') }}" alt="Email with a code">
+    <h2>Confirm your new email</h2>
+    <p class="muted">We sent a 6-digit code to<br><b>{{ pending.email }}</b></p>
+
+    {% if demo_code %}
+    <div class="demo-box">
+      Demo mode: no Gmail is set up, so no real email was sent. Your code is:
+      <strong>{{ demo_code }}</strong>
+    </div>
+    {% endif %}
+
+    <form method="post" id="verify-form">
+      {{ csrf() }}
+      <input type="hidden" name="code" id="code">
+      <div class="codes" {% if error %}data-error="1"{% endif %}>
+        {% for i in range(6) %}<input class="code-box" type="text" inputmode="numeric" maxlength="1" autocomplete="one-time-code" aria-label="Digit {{ i + 1 }}">{% endfor %}
+      </div>
+      <div class="timer">The code ends in <b data-expires="{{ seconds_left }}">--</b></div>
+      <button type="submit" class="full">Confirm new email</button>
+    </form>
+
+    <div class="split-actions">
+      <form method="post" action="{{ url_for('settings_email_resend') }}" class="inline">
+        {{ csrf() }}
+        <button type="submit" id="resend-btn" class="btn-soft">Send a new code<span data-wait="{{ wait }}"></span></button>
+      </form>
+      <form method="post" action="{{ url_for('settings_email_cancel') }}" class="inline">
+        {{ csrf() }}
+        <button type="submit" class="linkbtn">Cancel</button>
+      </form>
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Tasks · UniMate{% endblock %}
+{% block content %}
+{% from "_macros.html" import csrf, task_row with context %}
+
+<section class="banner">
+  <div class="text">
+    <h1>📝 Your tasks</h1>
+    <p class="muted">Every task is placed in a group by its days left. Tap a task to see more.</p>
+    <div class="row-btns"><a class="btn btn-sun" href="#add-form">＋ Add a task</a></div>
+  </div>
+  <img src="{{ url_for('static', filename='img/tasks.svg') }}" alt="">
+</section>
+
+<div class="fchips">
+  {% for c in chips %}
+  <a class="fchip {{ 'active' if c.key == group and not due }}" href="{{ url_for('tasks_page', group=c.key, subject=subject or None) }}">{{ c.icon }} {{ c.label }} <em>{{ c.count }}</em></a>
+  {% endfor %}
+</div>
+{% if subject or due %}
+<p class="crumbs">Filter:
+  {% if subject %}<b>Subject: {{ subject }}</b>{% endif %}
+  {% if due %}<b>Due {{ 'today' if due == 'today' else 'this week' }}</b>{% endif %}
+  <a href="{{ url_for('tasks_page') }}">✕ Clear filter</a></p>
+{% endif %}
+
+{% for sec in sections %}
+<section class="card rv" style="margin-bottom:18px">
+  <div class="section-head p-{{ sec.group.key }}">
+    <span class="sh-icon">{{ sec.group.icon }}</span>
+    <h2>{{ sec.group.label }} <small>{{ sec.group.hint }}</small></h2>
+    <span class="count">{{ sec.tasks|length }}</span>
+  </div>
+  {% for t in sec.tasks %}{{ task_row(t) }}{% endfor %}
+</section>
+{% else %}
+<section class="card"><div class="empty"><span class="big">🎉</span>No tasks here. Add one below.</div></section>
+{% endfor %}
+
+<section class="card rv" id="add-form" style="max-width:560px">
+  <h3>➕ Add a task</h3>
+  <form method="post" action="{{ url_for('add_task') }}">
+    {{ csrf() }}<input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+    <input type="text" name="title" placeholder="What do you need to do?" required maxlength="150">
+    <input type="text" name="subject" placeholder="Subject" list="subject-list2" maxlength="80" value="{{ subject }}">
+    <datalist id="subject-list2">{% for s in all_subjects() %}<option value="{{ s }}">{% endfor %}</datalist>
+    <label class="lbl">Due date</label>
+    <input type="date" name="due_date" required>
+    <textarea name="notes" placeholder="Notes (optional)" maxlength="1000"></textarea>
+    <button type="submit" class="full">Add task</button>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Notifications · UniMate{% endblock %}
+{% block content %}
+{% from "_macros.html" import csrf, btn, note_row with context %}
+
+<section class="banner">
+  <div class="text">
+    <h1>Notifications 🔔</h1>
+    <p class="muted">News from your LMS and your teachers. Tap one to see the full story.</p>
+  </div>
+  <img src="{{ url_for('static', filename='img/bell.svg') }}" alt="">
+</section>
+
+<section class="card rv">
+  <div class="sec-title"><h2>All updates</h2><span class="count">{{ notes|length }}</span></div>
+  {% for n in notes %}{{ note_row(n) }}
+  {% else %}<div class="empty"><span class="big">🔕</span>No notifications yet.</div>{% endfor %}
+  {% if notes %}<div style="margin-top:14px">{{ btn(url_for('clear_notifications'), 'Clear all', 'chip bad', 'Clear all notifications?') }}</div>{% endif %}
+</section>
+{% endblock %}

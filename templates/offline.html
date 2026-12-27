@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Offline · UniMate{% endblock %}
+{% block content %}
+<div class="card error-card">
+  <img src="{{ url_for('static', filename='img/bell.svg') }}" alt="">
+  <h2>You are offline 📡</h2>
+  <p class="muted">UniMate needs the internet to show your tasks. Please connect and try again.</p>
+  <a class="btn" href="/">Try again</a>
+</div>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{{ name }} · UniMate{% endblock %}
+{% block content %}
+{% from "_macros.html" import ring, task_row, event_row, note_row with context %}
+
+<nav class="crumbs"><a href="{{ url_for('dashboard') }}">Home</a><span class="sep">›</span><a href="{{ url_for('subjects') }}">Subjects</a><span class="sep">›</span><b>{{ name }}</b></nav>
+
+<section class="card rv" style="margin-bottom:18px; --sc: {{ scolor(name) }}">
+  <div class="hero-detail">
+    {{ ring(s.percent, s.percent ~ '%', 'finished', 130, 'p-done') }}
+    <div class="info">
+      <h1>{{ name }}</h1>
+      <div class="facts">
+        <div class="fact"><small>Pending</small><b>{{ s.pending }}</b></div>
+        <div class="fact"><small>Completed</small><b>{{ s.done }}</b></div>
+        <div class="fact"><small>Events</small><b>{{ s.events }}</b></div>
+        <div class="fact"><small>Next due</small><b>{{ s.next_due.strftime('%d %b') if s.next_due else '-' }}</b></div>
+      </div>
+      <a class="btn btn-soft" href="{{ url_for('tasks_page', subject=name) }}">Filter all tasks by this subject</a>
+    </div>
+  </div>
+</section>
+
+<div class="grid2">
+  <div class="stack">
+    {% for sec in sections %}
+    <section class="card rv">
+      <div class="section-head p-{{ sec.group.key }}"><span class="sh-icon">{{ sec.group.icon }}</span><h2>{{ sec.group.label }}</h2><span class="count">{{ sec.tasks|length }}</span></div>
+      {% for t in sec.tasks %}{{ task_row(t) }}{% endfor %}
+    </section>
+    {% else %}
+    <section class="card"><div class="empty"><span class="big">📝</span>No tasks in this subject.</div></section>
+    {% endfor %}
+  </div>
+  <div class="stack">
+    <section class="card rv"><h3>🗓️ Events</h3>
+      {% for e in events %}{{ event_row(e) }}{% else %}<p class="muted">No events.</p>{% endfor %}</section>
+    <section class="card rv"><h3>🔔 News</h3>
+      {% for n in notes %}{{ note_row(n) }}{% else %}<p class="muted">No news.</p>{% endfor %}</section>
+  </div>
+</div>
+{% endblock %}
