@@ -26,6 +26,7 @@
         <input type="password" name="password" placeholder="Password" autocomplete="current-password" required>
         <button type="button" class="eye" aria-label="Show password">👁</button>
       </div>
+            <p class="forgot-row"><a href="{{ url_for('forgot') }}">Forgot password?</a></p>
       <button type="submit" class="full">Login</button>
     </form>
     <p class="links-row">New here? <a href="{{ url_for('register') }}">Create an account</a></p>

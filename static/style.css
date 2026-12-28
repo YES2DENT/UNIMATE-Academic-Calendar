@@ -578,3 +578,4 @@ details.edit[open] form { animation: fadeUp 0.4s ease both; }
   h1 { font-size: 1.6rem; }
   .stepper .step span { display: none; }
 }
+.forgot-row { text-align: right; margin: -4px 0 10px; font-size: 0.9rem; }

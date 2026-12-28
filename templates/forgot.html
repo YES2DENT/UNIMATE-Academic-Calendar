@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Forgot password · UniMate{% endblock %}
+{% block content %}
+{% from "_macros.html" import csrf with context %}
+<div style="max-width:520px; margin:0 auto;">
+  <section class="card" style="text-align:center;">
+    <div class="stepper">
+      <div class="step {{ 'done' if step != 'email' else 'active' }}"><i>{{ '✔' if step != 'email' else '1' }}</i><span>Email</span></div>
+      <div class="step-line {{ 'done' if step != 'email' }}"></div>
+      <div class="step {{ 'done' if step == 'new' else ('active' if step == 'code' else '') }}"><i>{{ '✔' if step == 'new' else '2' }}</i><span>Code</span></div>
+      <div class="step-line {{ 'done' if step == 'new' }}"></div>
+      <div class="step {{ 'active' if step == 'new' else '' }}"><i>3</i><span>New password</span></div>
+    </div>
+
+    {% if step == 'email' %}
+    <h2>Forgot your password?</h2>
+    <p class="muted">Type your email. We will send you a 6-digit code.</p>
+    <form method="post">
+      {{ csrf() }}
+      <input type="email" name="email" placeholder="Your email" autocomplete="email" required>
+      <button type="submit" class="full">Send me a code</button>
+    </form>
+    <p class="links-row"><a href="{{ url_for('login') }}">Back to login</a></p>
+
+    {% elif step == 'code' %}
+    <img class="verify-art" src="{{ url_for('static', filename='img/verify.svg') }}" alt="Email with a code">
+    <h2>Check your email</h2>
+    <p class="muted">If <b>{{ email }}</b> has an account, we sent a 6-digit code to it.</p>
+    <form method="post" id="verify-form">
+      {{ csrf() }}
+      <input type="hidden" name="code" id="code">
+      <div class="codes" {% if error %}data-error="1"{% endif %}>
+        {% for i in range(6) %}<input class="code-box" type="text" inputmode="numeric" maxlength="1" autocomplete="one-time-code" aria-label="Digit {{ i + 1 }}">{% endfor %}
+      </div>
+      <div class="timer">The code ends in <b data-expires="{{ seconds_left }}">--</b></div>
+      <button type="submit" class="full">Check the code</button>
+    </form>
+    <div class="split-actions">
+      <form method="post" action="{{ url_for('forgot') }}" class="inline">
+        {{ csrf() }}
+        <input type="hidden" name="email" value="{{ email }}">
+        <button type="submit" id="resend-btn" class="btn-soft">Send a new code<span data-wait="{{ wait }}"></span></button>
+      </form>
+      <form method="post" action="{{ url_for('forgot_cancel') }}" class="inline">
+        {{ csrf() }}
+        <button type="submit" class="linkbtn">Cancel</button>
+      </form>
+    </div>
+
+    {% else %}
+    <h2>Choose a new password</h2>
+    <p class="muted">Code accepted. Now type your new password.</p>
+    <form method="post">
+      {{ csrf() }}
+      <div class="pw-wrap">
+        <input type="password" name="password" placeholder="New password (6+ letters)" autocomplete="new-password" required minlength="6">
+        <button type="button" class="eye" aria-label="Show password">👁</button>
+      </div>
+      <input type="password" name="confirm" placeholder="Type it again" autocomplete="new-password" required minlength="6">
+      <button type="submit" class="full">Save new password</button>
+    </form>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

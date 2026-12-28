@@ -281,7 +281,16 @@ class PendingEmail(db.Model):
     last_sent = db.Column(db.DateTime, default=datetime.now)
     name = ""  # not stored, only so shared code can read it
 
-
+class PendingReset(db.Model):
+    """Someone who forgot the password and has not typed the email code yet."""
+    id = db.Column(db.Integer, primary_key=True)
+    email = db.Column(db.String(120), unique=True, nullable=False)
+    code_hash = db.Column(db.String(200), nullable=False)
+    expires = db.Column(db.DateTime, nullable=False)
+    attempts = db.Column(db.Integer, default=0)
+    last_sent = db.Column(db.DateTime, default=datetime.now)
+    name = ""  # not stored, only so shared code can read it
+    
 class Message(db.Model):
     """One chat message. delivered_at empty = single tick, filled = double tick."""
     id = db.Column(db.Integer, primary_key=True)
@@ -585,7 +594,7 @@ def send_code_email(email, name, code, purpose="sign up"):
             "It works for %d minutes. If you did not try to %s, ignore this email.\n"
             % (name, code, CODE_MINUTES, purpose))
     html = email_html("Verify your email", "Hello %s, type this code on the UniMate page to %s. "
-                      "It works for %d minutes." % (name, "finish your sign up" if purpose == "sign up" else "confirm your new email", CODE_MINUTES),
+                      "It works for %d minutes." % (name, {"sign up": "finish your sign up", "reset your password": "reset your password"}.get(purpose, "confirm your new email"), CODE_MINUTES),
                       code=code)
     return send_now(email, "UniMate: your verification code is " + code, body, html)
 
@@ -764,6 +773,104 @@ def login():
         flash("Wrong email or password.")
     return render_template("login.html")
 
+# ---------------------------------------------------------------- forgot password
+@app.route("/forgot", methods=["GET", "POST"])
+def forgot():
+    """Step 1: type the email. A code is sent only if an account exists."""
+    if current_user.is_authenticated:
+        return redirect(url_for("home"))
+    if request.method == "POST":
+        email = request.form.get("email", "").strip().lower()
+        if not EMAIL_RE.match(email):
+            flash("Please enter a valid email address.")
+            return render_template("forgot.html", step="email")
+        user = User.query.filter_by(email=email).first()
+        if user:
+            PendingReset.query.filter(PendingReset.expires < datetime.now() - timedelta(days=1)).delete()
+            pending = PendingReset.query.filter_by(email=email).first() or PendingReset(email=email)
+            if pending.id and (datetime.now() - pending.last_sent).total_seconds() < RESEND_SECONDS:
+                flash("Please wait a little before asking for a new code.")
+                return redirect(url_for("forgot_code"))
+            code = save_new_code(pending)
+            if not send_code_email(email, user.name.split()[0], code, "reset your password"):
+                flash("We could not send the email. Please try again later.")
+                return render_template("forgot.html", step="email")
+        # same answer if the email is not registered, so nobody can test which emails exist
+        session["reset_email"] = email
+        session.pop("reset_ok", None)
+        flash("If this email has an account, we sent a 6-digit code to it.")
+        return redirect(url_for("forgot_code"))
+    return render_template("forgot.html", step="email")
+
+
+@app.route("/forgot/code", methods=["GET", "POST"])
+def forgot_code():
+    """Step 2: type the 6-digit code from the email."""
+    email = session.get("reset_email")
+    if not email:
+        return redirect(url_for("forgot"))
+    pending = PendingReset.query.filter_by(email=email).first()
+    error = False
+    if request.method == "POST":
+        code = re.sub(r"\D", "", request.form.get("code", ""))
+        if not pending or datetime.now() > pending.expires:
+            flash("This code has expired. Please ask for a new one.")
+            error = True
+        elif pending.attempts >= MAX_ATTEMPTS:
+            flash("Too many wrong tries. Please ask for a new code.")
+            error = True
+        elif len(code) != 6:
+            flash("Please type all 6 digits.")
+            error = True
+        elif not check_password_hash(pending.code_hash, code):
+            pending.attempts += 1
+            db.session.commit()
+            left = MAX_ATTEMPTS - pending.attempts
+            flash("That code is not correct. %d tries left." % left if left > 0
+                  else "Too many wrong tries. Please ask for a new code.")
+            error = True
+        else:
+            db.session.delete(pending)
+            db.session.commit()
+            session["reset_ok"] = email
+            return redirect(url_for("forgot_new"))
+    now = datetime.now()
+    wait = max(0, RESEND_SECONDS - int((now - pending.last_sent).total_seconds())) if pending else 0
+    seconds_left = max(0, int((pending.expires - now).total_seconds())) if pending else 0
+    return render_template("forgot.html", step="code", email=email, wait=wait,
+                           seconds_left=seconds_left, error=error)
+
+
+@app.route("/forgot/new", methods=["GET", "POST"])
+def forgot_new():
+    """Step 3: choose a new password (only after the right code)."""
+    email = session.get("reset_ok")
+    if not email:
+        return redirect(url_for("forgot"))
+    if request.method == "POST":
+        password = request.form.get("password", "")
+        confirm = request.form.get("confirm", "")
+        if len(password) < 6:
+            flash("Your password must have at least 6 characters.")
+        elif password != confirm:
+            flash("The two passwords are not the same.")
+        else:
+            user = User.query.filter_by(email=email).first()
+            if user:
+                user.password = generate_password_hash(password)
+                db.session.commit()
+            session.pop("reset_ok", None)
+            session.pop("reset_email", None)
+            flash("Your password was changed. Please log in.")
+            return redirect(url_for("login"))
+    return render_template("forgot.html", step="new", email=email)
+
+
+@app.route("/forgot/cancel", methods=["POST"])
+def forgot_cancel():
+    session.pop("reset_email", None)
+    session.pop("reset_ok", None)
+    return redirect(url_for("login"))
 
 @app.route("/logout")
 @login_required
